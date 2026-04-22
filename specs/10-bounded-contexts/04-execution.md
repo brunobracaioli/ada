@@ -2,10 +2,11 @@
 
 **ID**: SPEC-CTX-04
 **Status**: Draft
-**Versão**: 0.1.0-draft
+**Versão**: 0.2.0-draft
 **Autor**: Bruno Bracaioli / B2 Tech
 **Data**: 2026-04-22
 **Master refs**: SPEC-ada-v1.3 §2.4, §4.4 inteiro, §5.1 (`orders`, `positions`), §9 (paper trading)
+**ADRs técnicos**: ADR-0103 (paper slippage fixo 0.03%)
 **Depends on**: SPEC-FND-01..05, SPEC-CTX-03 (RiskDecision é input aqui)
 **Blocks**: SPEC-ORC-01, SPEC-PAP-01 (paper precisa de PaperBroker), SPEC-LIV-01 (BybitBroker expande isto)
 
@@ -162,8 +163,8 @@ class PaperBroker(Broker):
     def __init__(
         self,
         price_source: PaperPriceSource,  # consulta preço market real
-        slippage_rate: Decimal = Decimal("0.0003"),   # 0.03% (§9.1)
-        fee_rate: Decimal = Decimal("0.001"),         # 0.1% taker
+        slippage_rate: Decimal = Decimal("0.0003"),   # ADR-0103: fixo 0.03%, sem modulação RVOL
+        fee_rate: Decimal = Decimal("0.001"),         # 0.1% taker (§9.1)
         balance_repo: PaperBalanceRepository,
     ) -> None: ...
 
@@ -177,6 +178,8 @@ class PaperBroker(Broker):
         - Retorna Order(status=FILLED, ...) imediatamente
         """
 ```
+
+**Razão (slippage fixo)**: ADR-0103. Master §9.1 especifica 0.03% fixo; divergência intencional do modelo RVOL-dependente do backtest (§8.4). Paper valida bugs operacionais, não refino estatístico — acoplar PaperBroker a RVOL seria mistura de concerns indesejada.
 
 `PaperPriceSource`: busca preço via `/v5/market/tickers` da Bybit (REST).
 
@@ -421,7 +424,7 @@ Já declaradas. Nenhuma nova.
 ## 10. Open questions
 
 - **OQ-01**: `PaperPriceSource` usa `/v5/market/tickers` (último trade) ou `/v5/market/orderbook` (mid-price)? Proposta: **tickers** (simples, realista para market order).
-- **OQ-02**: Paper slippage fixa 0.03% ou varia com RVOL (espelhando backtest §8.4)? Proposta: **fixa 0.03% no MVP**; evolução futura.
+- **OQ-02**: ~~Paper slippage fixa 0.03% ou varia com RVOL?~~ **RESOLVED** via ADR-0103 (2026-04-22): fixo 0.03%, sem modulação RVOL. Divergência metodológica backtest/paper é aceita e documentada.
 - **OQ-03**: `paper_balances` em schema `paper` ou tabela na raiz? Proposta: raiz no MVP (simplicidade); schema `paper` se staging/prod compartilharem DB.
 - **OQ-04**: Retry em submit — 1x ou mais? Proposta: **1x** (Bybit idempotência cobre; múltiplos retries podem mascarar problemas reais).
 - **OQ-05**: Order polling interval — 500ms ou 1s? Proposta: **500ms** (10s / 20 iterações) — custo de rede ínfimo.
@@ -432,4 +435,5 @@ Já declaradas. Nenhuma nova.
 
 | Versão | Data | Autor | Mudança |
 |--------|------|-------|---------|
+| 0.2.0-draft | 2026-04-22 | Bruno / Claude | Resolvida OQ-02 (ADR-0103: paper slippage fixo 0.03%). Comentário inline no PaperBroker atualizado. |
 | 0.1.0-draft | 2026-04-22 | Bruno / Claude | Criação inicial da spec |

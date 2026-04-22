@@ -2,10 +2,11 @@
 
 **ID**: SPEC-CTX-02
 **Status**: Draft
-**Versão**: 0.1.0-draft
+**Versão**: 0.2.0-draft
 **Autor**: Bruno Bracaioli / B2 Tech
 **Data**: 2026-04-22
 **Master refs**: SPEC-ada-v1.3 §2.2, §4.2 inteiro (incluindo §4.2.1, §4.2.2, §4.2.3 — todas subseções), §5.1 (`signals`), ADRs 10, 11, 12
+**ADRs técnicos**: ADR-0101 (regime filter scope), ADR-0102 (ddof=1 Bessel)
 **Depends on**: SPEC-FND-01..05, SPEC-CTX-01 (candles)
 **Blocks**: SPEC-CTX-03 (risk valida sinal), SPEC-ORC-01 (cycle orquestra signal → risk → execution), SPEC-BCK-01 (backtest reusa motor de sinal)
 
@@ -123,11 +124,13 @@ def compute_price_zscore(closes: list[Decimal], window: int) -> Decimal:
     """
     returns[t] = ln(close[t] / close[t-1])
     μ = mean(returns[t-N : t])
-    σ = stdev(returns[t-N : t])
+    σ = stdev(returns[t-N : t], ddof=1)  # ADR-0102: Bessel correction
     price_zscore[t] = (returns[t] - μ) / σ
     Retorna o z-score do último retorno. Raise ValueError se len(closes) < window + 2.
     """
 ```
+
+**Razão**: todos os stdev em z-scores usam `ddof=1` (correção de Bessel). Helper `_stdev_bessel` em `domain/signal/indicators/_common.py` centraliza a chamada e previne regressão (`np.std` default é `ddof=0`). Ver ADR-0102.
 
 ```python
 # src/ada/domain/signal/indicators/volume_zscore.py
@@ -218,10 +221,14 @@ async def generate(symbol, candles, current_state) -> Signal:
     # 1. Computa indicadores a partir dos últimos N candles
     snapshot = compute_all_indicators(candles, self.params)
 
-    # 2. Regime filter (precedência máxima)
-    if is_regime_filter_active(snapshot, self.params):
+    # 2. Regime filter — ADR-0101: bloqueia apenas entries, não exits.
+    regime_active = is_regime_filter_active(snapshot, self.params)
+    if regime_active:
         emit_operational_alert(symbol, "regime_filter_active", snapshot)
-        return build_signal(HOLD, NONE, ["regime_filter"], snapshot)
+        if current_state.side == "flat":
+            return build_signal(HOLD, NONE, ["regime_filter"], snapshot)
+        # else (state LONG): cai no branch de evaluate_exit normal —
+        # prioriza saída (§4.3.2 master), não bloqueia EXIT/STOP.
 
     # 3. Branch por estado
     if current_state.side == "flat":
@@ -232,6 +239,8 @@ async def generate(symbol, candles, current_state) -> Signal:
 
     return build_signal(signal_type, strength, rules, snapshot)
 ```
+
+**Razão (regime filter em LONG)**: ADR-0101. §4.2.3.3 da master diz "em vez de entrar, gera HOLD" — leitura literal limita o filtro a entries. Stop_loss via `price_zscore <= -price_stop_threshold` continua protegendo contra crashes reais; time_stop (`max_hold_candles=12`) bound a exposure total.
 
 ### 4.3 Pseudo-código de `evaluate_entry` (literal da §4.2.3.1)
 
@@ -425,10 +434,10 @@ Já declaradas em SPEC-FND-01: `numpy`, `pandas`, `pydantic`. Nenhuma nova.
 
 ## 10. Open questions
 
-- **OQ-01**: Regime filter ativo em state LONG também? Master §4.2.3.3 diz "em vez de entrar, sistema gera HOLD e alerta" — sugere que só aplica a entries. Proposta: **regime filter só bloqueia entries**; exits seguem normais (prioriza saída, §4.3.2). Confirmar com Bruno.
+- **OQ-01**: ~~Regime filter ativo em state LONG também?~~ **RESOLVED** via ADR-0101 (2026-04-22): regime filter bloqueia apenas entries; exits seguem avaliação normal.
 - **OQ-02**: `operational_alert` do regime filter vai para onde? Slack/Discord? Proposta: logger WARN + métrica dedicada. Canal externo vira ADR futuro quando `ops-03` existir.
 - **OQ-03**: Cálculo de `candles_since_entry` — pela `entry_candle_close_time` no Redis ou por query em Postgres? Proposta: **Redis** (performance; Postgres é auditoria).
-- **OQ-04**: `ddof` (delta degrees of freedom) em stdev — 0 (populacional) ou 1 (amostral)? Proposta: **ddof=1** (convencional em z-score). Fixar com comentário inline.
+- **OQ-04**: ~~`ddof` (delta degrees of freedom) em stdev — 0 ou 1?~~ **RESOLVED** via ADR-0102 (2026-04-22): `ddof=1` (Bessel) em todos os z-scores; helper centralizado previne regressão.
 - **OQ-05**: Devemos calcular `log_volume_zscore` e `volume_zscore` (raw) ambos, ou só log? Master §4.2.2 expõe `volume_zscore` e `log_volume_zscore` como campos distintos. Proposta: **calcular ambos**, usar log nas regras (ADR 11), expor raw só para observabilidade/análise.
 - **OQ-06**: Signal `metadata` JSONB armazena dump de `StrategyParams` — qual formato? Proposta: `model.model_dump(mode="json")` (Pydantic v2 canonical).
 
@@ -438,4 +447,5 @@ Já declaradas em SPEC-FND-01: `numpy`, `pandas`, `pydantic`. Nenhuma nova.
 
 | Versão | Data | Autor | Mudança |
 |--------|------|-------|---------|
+| 0.2.0-draft | 2026-04-22 | Bruno / Claude | Resolvidas OQ-01 (ADR-0101: regime filter só em entries) e OQ-04 (ADR-0102: ddof=1 Bessel). Fluxo do motor em §4.2 e assinatura de `compute_price_zscore` em §3.3 atualizados. |
 | 0.1.0-draft | 2026-04-22 | Bruno / Claude | Criação inicial da spec |

@@ -2,10 +2,11 @@
 
 **ID**: SPEC-CTX-05
 **Status**: Draft
-**Versão**: 0.1.0-draft
+**Versão**: 0.2.0-draft
 **Autor**: Bruno Bracaioli / B2 Tech
 **Data**: 2026-04-22
 **Master refs**: SPEC-ada-v1.3 §2.5, §4.5.1, §4.5.2, §5.1 (`daily_stats`), §11.3 (reconciliation)
+**ADRs técnicos**: ADR-0104 (rf=0 em Sharpe/Sortino)
 **Depends on**: SPEC-FND-01..05, SPEC-CTX-03 (Position), SPEC-CTX-04 (Order/Trade)
 **Blocks**: SPEC-ORC-02 (anchoring consome daily_stats), SPEC-PAP-01, SPEC-LIV-02
 
@@ -111,10 +112,16 @@ class Reporter(Protocol):
 
 ```python
 # src/ada/domain/reporting/metrics.py
-def compute_sharpe_annualized(daily_returns: list[Decimal], rf: Decimal = Decimal("0")) -> Decimal:
-    """Sharpe = (mean - rf) / stdev × sqrt(365)."""
+def compute_sharpe_annualized(
+    daily_returns: list[Decimal],
+    rf: Decimal = Decimal("0"),  # ADR-0104: MVP sempre usa rf=0
+) -> Decimal:
+    """Sharpe = (mean - rf) / stdev × sqrt(365). stdev usa ddof=1 (ADR-0102)."""
 
-def compute_sortino_annualized(daily_returns: list[Decimal], rf: Decimal = Decimal("0")) -> Decimal:
+def compute_sortino_annualized(
+    daily_returns: list[Decimal],
+    rf: Decimal = Decimal("0"),  # ADR-0104
+) -> Decimal:
     """Sortino usa downside deviation (só negative returns)."""
 
 def compute_max_drawdown(equity_curve: list[Decimal]) -> tuple[Decimal, Decimal]:
@@ -359,7 +366,7 @@ Já declaradas. Para cálculos, `numpy` é suficiente; `scipy` seria overkill.
 
 ## 10. Open questions
 
-- **OQ-01**: Risk-free rate (rf) em Sharpe/Sortino — 0 ou SELIC anualizada? Proposta: **0 no MVP** (cripto anualização com rf brasileiro é apples-to-oranges; simplicidade vence).
+- **OQ-01**: ~~Risk-free rate (rf) em Sharpe/Sortino — 0 ou SELIC?~~ **RESOLVED** via ADR-0104 (2026-04-22): `rf=0` no MVP. Qualificação explícita ("rf=0") obrigatória em reporting externo.
 - **OQ-02**: Criar tabela `reconciliation_log` ou apenas log estruturado? Proposta: **tabela** (queryável, útil para audit em SPEC-ORC-02). Migration 0003.
 - **OQ-03**: Threshold de reconciliação 1% (§11.3)? Proposta: **1%** (master); considerar ajuste para 0.5% em prod após observar volatilidade real.
 - **OQ-04**: Rolling window 30 dias (default) — configurável? Proposta: **sim**, parâmetro; defaults 7/30/90.
@@ -371,4 +378,5 @@ Já declaradas. Para cálculos, `numpy` é suficiente; `scipy` seria overkill.
 
 | Versão | Data | Autor | Mudança |
 |--------|------|-------|---------|
+| 0.2.0-draft | 2026-04-22 | Bruno / Claude | Resolvida OQ-01 (ADR-0104: rf=0 em Sharpe/Sortino). Assinaturas em §3.3 atualizadas com comentário inline. Referência cruzada a ADR-0102 (ddof=1) em `compute_sharpe_annualized`. |
 | 0.1.0-draft | 2026-04-22 | Bruno / Claude | Criação inicial da spec |

@@ -47,3 +47,7 @@ Quando uma sub-spec cita um ADR, usar formato:
 | ID | Título | Status | Relacionados |
 |----|--------|--------|--------------|
 | [ADR-0100](ADR-0100-dependency-injection-wiring.md) | Wiring de DI via factory function (sem container) | Accepted | SPEC-ORC-01 |
+| [ADR-0101](ADR-0101-regime-filter-scope.md) | Regime filter bloqueia apenas entries (não exits) | Accepted | SPEC-CTX-02 OQ-01 |
+| [ADR-0102](ADR-0102-ddof-bessel-in-zscore.md) | ddof=1 (Bessel) em stdev para z-scores | Accepted | SPEC-CTX-02 OQ-04 |
+| [ADR-0103](ADR-0103-paper-slippage-fixed.md) | PaperBroker slippage fixo 0.03% (sem modulação RVOL) | Accepted | SPEC-CTX-04 OQ-02 |
+| [ADR-0104](ADR-0104-risk-free-rate-zero.md) | Risk-free rate = 0 em Sharpe/Sortino no MVP | Accepted | SPEC-CTX-05 OQ-01 |
