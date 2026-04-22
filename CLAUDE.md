@@ -118,6 +118,13 @@ alembic upgrade head
 
 Until `pyproject.toml` exists, none of the above will work — flag that to the user instead of running them.
 
+## Operational docs
+
+Before touching any sub-spec:
+- **`docs/DEV_SETUP.md`** — external prereqs checklist (GCP, Supabase, Upstash, Bybit testnet). If any smoke test fails, fix before coding.
+- **`specs/IMPLEMENTATION_ORDER.md`** — granular playbook: which sub-spec first, ordered file list within each, validation commands, commit conventions.
+- **`specs/adrs/`** — technical ADRs born during implementation (numbered 0100+). Strategic ADRs (1-17) stay in §16 of the master.
+
 ## Sub-spec roster (Onda A — entregues)
 
 Under `specs/`:

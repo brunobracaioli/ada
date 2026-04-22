@@ -20,10 +20,12 @@ A **SPEC master** (`../SPEC-ada-v1.3.md`) permanece como referência estratégic
 ## Fluxo de trabalho
 
 **Ao implementar uma feature**:
-1. Identifique o sub-spec correspondente nesta lista.
-2. Leia o sub-spec inteiro. Se algo estiver ambíguo, atualize o sub-spec antes de escrever código.
-3. Implemente contra os critérios de aceitação. PR referencia o sub-spec no título (ex: `feat(market-data): SPEC-CTX-01 fetcher + persistence`).
-4. Quando o PR faz merge e os critérios de aceitação passam, bumpe o sub-spec de `0.x-draft` para `1.0.0` e mude status para `Done`.
+1. Valide pré-reqs em `../docs/DEV_SETUP.md` (1ª vez somente).
+2. Consulte `IMPLEMENTATION_ORDER.md` neste diretório — playbook com ordem granular e comandos de validação.
+3. Identifique o sub-spec correspondente nesta lista.
+4. Leia o sub-spec inteiro. Se algo estiver ambíguo, atualize o sub-spec antes de escrever código.
+5. Implemente contra os critérios de aceitação. PR referencia o sub-spec no título (ex: `feat(market-data): SPEC-CTX-01 fetcher + persistence`).
+6. Quando o PR faz merge e os critérios de aceitação passam, bumpe o sub-spec de `0.x-draft` para `1.0.0` e mude status para `Done`.
 
 **Ao propor uma mudança de comportamento**:
 1. Atualize a SPEC master (`../SPEC-ada-v1.3.md`) com a nova regra.
@@ -31,8 +33,9 @@ A **SPEC master** (`../SPEC-ada-v1.3.md`) permanece como referência estratégic
 3. Implemente.
 
 **Ao descobrir uma decisão técnica não prevista**:
-1. Documente como ADR em `adrs/ADR-NNNN-slug.md` (ou, se for estratégica, adicione ao §16 da master).
+1. Documente como ADR em [`adrs/ADR-NNNN-slug.md`](adrs/README.md) (ou, se for estratégica, adicione ao §16 da master).
 2. Referencie o ADR no sub-spec afetado.
+3. Primeiro ADR técnico já publicado: [ADR-0100 — DI wiring](adrs/ADR-0100-dependency-injection-wiring.md).
 
 ---
 
