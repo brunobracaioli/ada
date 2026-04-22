@@ -120,10 +120,14 @@ Until `pyproject.toml` exists, none of the above will work — flag that to the 
 
 ## Operational docs
 
+**Read first on every new session**: `STATUS.md` at repo root — snapshot of where the last session stopped, decisions registered, pending external prereqs, and the next concrete step. If its "Última atualização" is >7 days old, cross-check against `git log --oneline`.
+
 Before touching any sub-spec:
 - **`docs/DEV_SETUP.md`** — external prereqs checklist (GCP, Supabase, Upstash, Bybit testnet). If any smoke test fails, fix before coding.
 - **`specs/IMPLEMENTATION_ORDER.md`** — granular playbook: which sub-spec first, ordered file list within each, validation commands, commit conventions.
 - **`specs/adrs/`** — technical ADRs born during implementation (numbered 0100+). Strategic ADRs (1-17) stay in §16 of the master.
+
+**At the end of every significant session**: update `STATUS.md` — new commit SHAs, next step adjusted, new ADRs registered, OQs closed/opened. This is how Claude-tomorrow picks up without archaeology.
 
 ## Sub-spec roster (Onda A — entregues)
 
